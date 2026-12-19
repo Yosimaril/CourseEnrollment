@@ -1,12 +1,12 @@
 package models
 
 type Course struct {
-	ID      uint   `json:"id" gorm:"primaryKey"`
-	Code    string `json:"code"`
-	Name    string `json:"name"`
-	Credits int    `json:"credits"`
+	BaseId
+	Code    string `json:"code" gorm:"size:8;not null;unique"`
+	Name    string `json:"name" gorm:"size:255;not null;unique"`
+	Credits int    `json:"credits" gorm:"not null;default:0"`
 
-	BaseModel
+	BaseTimestamp
 
-	CoursePlanItems []CoursePlanItem `json:"course_plan_items" gorm:"foreignKey:CourseID"`
+	CoursePlanItems []CoursePlanItem `json:"course_plan_items,omitempty" gorm:"foreignKey:CourseID"`
 }

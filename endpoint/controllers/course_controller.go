@@ -7,7 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
-	"yosimaril/CourseEnrollment/dto"
+	"yosimaril/CourseEnrollment/dto/request"
 	"yosimaril/CourseEnrollment/i18n"
 	"yosimaril/CourseEnrollment/models"
 	"yosimaril/CourseEnrollment/repositories"
@@ -40,7 +40,7 @@ func (cc CourseController) GetByID(c *gin.Context) {
 
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"message": i18n.T(lang, "invalid_id"),
+			"message": i18n.T(lang, "errors.invalid_id"),
 		})
 		return
 	}
@@ -52,7 +52,7 @@ func (cc CourseController) GetByID(c *gin.Context) {
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{
-				"message": i18n.T(lang, "course_not_found"),
+				"message": i18n.T(lang, "course.not_found"),
 			})
 			return
 		}
@@ -66,9 +66,9 @@ func (cc CourseController) GetByID(c *gin.Context) {
 }
 
 func (cc CourseController) Create(c *gin.Context) {
-	var request dto.CreateCourseRequest
+	var req request.CreateCourseRequest
 
-	if err := c.ShouldBindJSON(&request); err != nil {
+	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"message": err.Error(),
 		})
@@ -76,9 +76,9 @@ func (cc CourseController) Create(c *gin.Context) {
 	}
 
 	course := models.Course{
-		Code:    request.Code,
-		Name:    request.Name,
-		Credits: request.Credits,
+		Code:    req.Code,
+		Name:    req.Name,
+		Credits: req.Credits,
 	}
 
 	repo := repositories.CourseRepository{}
@@ -102,7 +102,7 @@ func (cc CourseController) Update(c *gin.Context) {
 
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"message": i18n.T(lang, "invalid_id"),
+			"message": i18n.T(lang, "errors.invalid_id"),
 		})
 		return
 	}
@@ -114,7 +114,7 @@ func (cc CourseController) Update(c *gin.Context) {
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{
-				"message": i18n.T(lang, "course_not_found"),
+				"message": i18n.T(lang, "course.not_found"),
 			})
 			return
 		}
@@ -125,23 +125,23 @@ func (cc CourseController) Update(c *gin.Context) {
 		return
 	}
 
-	var request dto.UpdateCourseRequest
+	var req request.UpdateCourseRequest
 
-	if err := c.ShouldBindJSON(&request); err != nil {
+	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"message": err.Error(),
 		})
 		return
 	}
 
-	if request.Code != nil {
-		course.Code = *request.Code
+	if req.Code != nil {
+		course.Code = *req.Code
 	}
-	if request.Name != nil {
-		course.Name = *request.Name
+	if req.Name != nil {
+		course.Name = *req.Name
 	}
-	if request.Credits != nil {
-		course.Credits = *request.Credits
+	if req.Credits != nil {
+		course.Credits = *req.Credits
 	}
 
 	if err := repo.Update(&course); err != nil {
@@ -163,7 +163,7 @@ func (cc CourseController) Delete(c *gin.Context) {
 
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"message": i18n.T(lang, "invalid_id"),
+			"message": i18n.T(lang, "errors.invalid_id"),
 		})
 		return
 	}
@@ -180,6 +180,6 @@ func (cc CourseController) Delete(c *gin.Context) {
 	repositories.InvalidateCachePrefixes("course")
 
 	c.JSON(http.StatusOK, gin.H{
-		"message": i18n.T(lang, "course_deleted"),
+		"message": i18n.T(lang, "course.deleted"),
 	})
 }

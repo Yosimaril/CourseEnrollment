@@ -39,7 +39,8 @@ func SetupRouter() *gin.Engine {
 	r.Use(middleware.RateLimiter())
 
 	authController := controllers.AuthController{}
-	userController := controllers.UserController{}
+	adminController := controllers.AdminController{}
+	studentController := controllers.StudentController{}
 	courseController := controllers.CourseController{}
 	coursePlanController := controllers.CoursePlanController{}
 	coursePlanItemController := controllers.CoursePlanItemController{}
@@ -55,16 +56,6 @@ func SetupRouter() *gin.Engine {
 	api.Use(middleware.JWT())
 
 	{
-		// Users
-		users := api.Group("/users")
-		{
-			users.GET("", userController.GetAll)
-			users.GET("/:id", userController.GetByID)
-			users.POST("", userController.Create)
-			users.PUT("/:id", userController.Update)
-			users.DELETE("/:id", userController.Delete)
-		}
-
 		// Courses (Read-only for authenticated users)
 		courses := api.Group("/courses")
 		{
@@ -86,10 +77,10 @@ func SetupRouter() *gin.Engine {
 		coursePlanItems := api.Group("/course-plan-items")
 		{
 			coursePlanItems.GET("", coursePlanItemController.GetAll)
-			coursePlanItems.GET("/:id", coursePlanItemController.GetByID)
+			coursePlanItems.GET("/:course_plan_id/:course_id", coursePlanItemController.GetByID)
 			coursePlanItems.POST("", coursePlanItemController.Create)
-			coursePlanItems.PUT("/:id", coursePlanItemController.Update)
-			coursePlanItems.DELETE("/:id", coursePlanItemController.Delete)
+			coursePlanItems.PUT("/:course_plan_id/:course_id", coursePlanItemController.Update)
+			coursePlanItems.DELETE("/:course_plan_id/:course_id", coursePlanItemController.Delete)
 		}
 
 		// Student
@@ -103,21 +94,31 @@ func SetupRouter() *gin.Engine {
 			student.DELETE("/course-plans/:id", coursePlanController.CancelCoursePlan)
 
 			student.POST("/picked-courses", coursePlanItemController.AddToPickedCourses)
-			student.DELETE("/picked-courses/:courseId", coursePlanItemController.DeleteFromPickedCourses)
+			student.DELETE("/picked-courses/:course_id", coursePlanItemController.DeleteFromPickedCourses)
 		}
 
 		// Admin
 		admin := api.Group("/admin")
 		admin.Use(middleware.RequireRole(constants.RoleAdmin))
 		{
+			// Admins
+			adminAdmins := admin.Group("/admins")
+			{
+				adminAdmins.GET("", adminController.GetAll)
+				adminAdmins.GET("/:id", adminController.GetByID)
+				adminAdmins.POST("", adminController.Create)
+				adminAdmins.PUT("/:id", adminController.Update)
+				adminAdmins.DELETE("/:id", adminController.Delete)
+			}
+
 			// Students
 			adminStudents := admin.Group("/students")
 			{
-				adminStudents.GET("", userController.GetAll)
-				adminStudents.GET("/:id", userController.GetByID)
-				adminStudents.POST("", userController.Create)
-				adminStudents.PUT("/:id", userController.Update)
-				adminStudents.DELETE("/:id", userController.Delete)
+				adminStudents.GET("", studentController.GetAll)
+				adminStudents.GET("/:id", studentController.GetByID)
+				adminStudents.POST("", studentController.Create)
+				adminStudents.PUT("/:id", studentController.Update)
+				adminStudents.DELETE("/:id", studentController.Delete)
 			}
 
 			// Courses

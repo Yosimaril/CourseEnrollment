@@ -8,7 +8,7 @@ import (
 	"gorm.io/gorm"
 
 	"yosimaril/CourseEnrollment/constants"
-	"yosimaril/CourseEnrollment/dto"
+	"yosimaril/CourseEnrollment/dto/request"
 	"yosimaril/CourseEnrollment/i18n"
 	"yosimaril/CourseEnrollment/models"
 	"yosimaril/CourseEnrollment/repositories"
@@ -28,12 +28,12 @@ func totalCoursePlanCredits(items []models.CoursePlanItem) int {
 	return total
 }
 
-func exceedsCoursePlanCreditLimit(maxCredits *int, items []models.CoursePlanItem, additionalCredits int) bool {
-	if maxCredits == nil {
+func exceedsCoursePlanCreditLimit(maxCredits int, items []models.CoursePlanItem, additionalCredits int) bool {
+	if maxCredits <= 0 {
 		return false
 	}
 
-	return totalCoursePlanCredits(items)+additionalCredits > *maxCredits
+	return totalCoursePlanCredits(items)+additionalCredits > maxCredits
 }
 
 func (cpc CoursePlanItemController) GetAll(c *gin.Context) {
@@ -46,7 +46,7 @@ func (cpc CoursePlanItemController) GetAll(c *gin.Context) {
 		coursePlanID, err = helpers.ParseUintQuery(c, "course_plan_id")
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{
-				"message": i18n.T(lang, "invalid_course_plan_id"),
+				"message": i18n.T(lang, "errors.invalid_id"),
 			})
 			return
 		}
@@ -57,7 +57,7 @@ func (cpc CoursePlanItemController) GetAll(c *gin.Context) {
 		courseID, err = helpers.ParseUintQuery(c, "course_id")
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{
-				"message": i18n.T(lang, "invalid_course_id"),
+				"message": i18n.T(lang, "errors.invalid_id"),
 			})
 			return
 		}
@@ -83,7 +83,7 @@ func (cpc CoursePlanItemController) GetByID(c *gin.Context) {
 	coursePlanID, err := helpers.ParseUintParam(c, "course_plan_id")
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"message": i18n.T(lang, "invalid_course_plan_id"),
+			"message": i18n.T(lang, "errors.invalid_id"),
 		})
 		return
 	}
@@ -91,7 +91,7 @@ func (cpc CoursePlanItemController) GetByID(c *gin.Context) {
 	courseID, err := helpers.ParseUintParam(c, "course_id")
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"message": i18n.T(lang, "invalid_course_id"),
+			"message": i18n.T(lang, "errors.invalid_id"),
 		})
 		return
 	}
@@ -103,7 +103,7 @@ func (cpc CoursePlanItemController) GetByID(c *gin.Context) {
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{
-				"message": i18n.T(lang, "course_plan_item_not_found"),
+				"message": i18n.T(lang, "course_plan_item.not_found"),
 			})
 			return
 		}
@@ -118,9 +118,9 @@ func (cpc CoursePlanItemController) GetByID(c *gin.Context) {
 
 func (cpc CoursePlanItemController) Create(c *gin.Context) {
 	lang := helpers.GetLang(c)
-	var request dto.CreateCoursePlanItemRequest
+	var req request.CreateCoursePlanItemRequest
 
-	if err := c.ShouldBindJSON(&request); err != nil {
+	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"message": err.Error(),
 		})
@@ -128,11 +128,11 @@ func (cpc CoursePlanItemController) Create(c *gin.Context) {
 	}
 
 	courseRepo := repositories.CourseRepository{}
-	course, err := courseRepo.GetByID(request.CourseID)
+	course, err := courseRepo.GetByID(req.CourseID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{
-				"message": "Course not found",
+				"message": i18n.T(lang, "course.not_found"),
 			})
 			return
 		}
@@ -144,11 +144,11 @@ func (cpc CoursePlanItemController) Create(c *gin.Context) {
 	}
 
 	coursePlanRepo := repositories.CoursePlanRepository{}
-	coursePlan, err := coursePlanRepo.GetByID(request.CoursePlanID)
+	coursePlan, err := coursePlanRepo.GetByID(req.CoursePlanID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{
-				"message": i18n.T(lang, "course_plan_not_found"),
+				"message": i18n.T(lang, "course_plan.not_found"),
 			})
 			return
 		}
@@ -161,16 +161,16 @@ func (cpc CoursePlanItemController) Create(c *gin.Context) {
 
 	if exceedsCoursePlanCreditLimit(coursePlan.Student.MaxCredits, coursePlan.Items, course.Credits) {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"message": i18n.T(lang, "course_plan_credit_limit_exceeded"),
+			"message": i18n.T(lang, "course_plan.credit_limit_exceeded"),
 		})
 		return
 	}
 
 	coursePlanItem := models.CoursePlanItem{
-		CoursePlanID: request.CoursePlanID,
-		CourseID:     request.CourseID,
-		Status:       request.Status,
-		Remarks:      request.Remarks,
+		CoursePlanID: req.CoursePlanID,
+		CourseID:     req.CourseID,
+		Status:       req.Status,
+		Remarks:      req.Remarks,
 	}
 
 	repo := repositories.CoursePlanItemRepository{}
@@ -192,7 +192,7 @@ func (cpc CoursePlanItemController) AddToPickedCourses(c *gin.Context) {
 	claimsValue, exists := c.Get("claims")
 	if !exists {
 		c.JSON(http.StatusUnauthorized, gin.H{
-			"message": "Unauthorized",
+			"message": i18n.T(lang, "errors.unauthorized"),
 		})
 		return
 	}
@@ -200,14 +200,14 @@ func (cpc CoursePlanItemController) AddToPickedCourses(c *gin.Context) {
 	claims, ok := claimsValue.(*token.Claims)
 	if !ok {
 		c.JSON(http.StatusUnauthorized, gin.H{
-			"message": "Unauthorized",
+			"message": i18n.T(lang, "errors.unauthorized"),
 		})
 		return
 	}
 
 	if claims.UserRole != constants.RoleStudent {
 		c.JSON(http.StatusForbidden, gin.H{
-			"message": "Forbidden",
+			"message": i18n.T(lang, "errors.forbidden"),
 		})
 		return
 	}
@@ -228,7 +228,7 @@ func (cpc CoursePlanItemController) AddToPickedCourses(c *gin.Context) {
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{
-				"message": "Course not found",
+				"message": i18n.T(lang, "course.not_found"),
 			})
 			return
 		}
@@ -239,8 +239,8 @@ func (cpc CoursePlanItemController) AddToPickedCourses(c *gin.Context) {
 		return
 	}
 
-	userRepo := repositories.UserRepository{}
-	student, err := userRepo.GetByID(claims.UserID)
+	studentRepo := repositories.StudentRepository{}
+	student, err := studentRepo.GetByID(claims.UserID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"message": err.Error(),
@@ -265,7 +265,7 @@ func (cpc CoursePlanItemController) AddToPickedCourses(c *gin.Context) {
 		_, err = repo.GetByID(coursePlan.ID, request.CourseID)
 		if err == nil {
 			c.JSON(http.StatusConflict, gin.H{
-				"message": "Course already added",
+				"message": i18n.T(lang, "course_plan_item.already_added"),
 			})
 			return
 		}
@@ -279,7 +279,7 @@ func (cpc CoursePlanItemController) AddToPickedCourses(c *gin.Context) {
 
 	if exceedsCoursePlanCreditLimit(student.MaxCredits, coursePlan.Items, course.Credits) {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"message": i18n.T(lang, "course_plan_credit_limit_exceeded"),
+			"message": i18n.T(lang, "course_plan.credit_limit_exceeded"),
 		})
 		return
 	}
@@ -321,28 +321,37 @@ func (cpc CoursePlanItemController) AddToPickedCourses(c *gin.Context) {
 }
 
 func (cpc CoursePlanItemController) DeleteFromPickedCourses(c *gin.Context) {
+	lang := helpers.GetLang(c)
 	claimsValue, exists := c.Get("claims")
 	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"message": "Unauthorized"})
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"message": i18n.T(lang, "errors.unauthorized"),
+		})
 		return
 	}
 
 	claims, ok := claimsValue.(*token.Claims)
 	if !ok || claims.UserRole != constants.RoleStudent {
-		c.JSON(http.StatusForbidden, gin.H{"message": "Forbidden"})
+		c.JSON(http.StatusForbidden, gin.H{
+			"message": i18n.T(lang, "errors.forbidden"),
+		})
 		return
 	}
 
 	courseID, err := helpers.ParseUintParam(c, "course_id")
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "Invalid course_id"})
+		c.JSON(http.StatusBadRequest, gin.H{
+			"message": i18n.T(lang, "errors.invalid_id"),
+		})
 		return
 	}
 
 	coursePlanRepo := repositories.CoursePlanRepository{}
 	coursePlan, err := coursePlanRepo.GetDraftByStudent(claims.UserID)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"message": "Draft course plan not found"})
+		c.JSON(http.StatusNotFound, gin.H{
+			"message": i18n.T(lang, "course_plan.not_found"),
+		})
 		return
 	}
 
@@ -354,7 +363,9 @@ func (cpc CoursePlanItemController) DeleteFromPickedCourses(c *gin.Context) {
 
 	repositories.InvalidateCachePrefixes("course_plan_item")
 
-	c.JSON(http.StatusOK, gin.H{"message": "Course removed"})
+	c.JSON(http.StatusOK, gin.H{
+		"message": i18n.T(lang, "course_plan_item.deleted"),
+	})
 }
 
 func (cpc CoursePlanItemController) Update(c *gin.Context) {
@@ -363,7 +374,7 @@ func (cpc CoursePlanItemController) Update(c *gin.Context) {
 	coursePlanID, err := helpers.ParseUintParam(c, "course_plan_id")
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"message": i18n.T(lang, "invalid_course_plan_id"),
+			"message": i18n.T(lang, "errors.invalid_id"),
 		})
 		return
 	}
@@ -371,7 +382,7 @@ func (cpc CoursePlanItemController) Update(c *gin.Context) {
 	courseID, err := helpers.ParseUintParam(c, "course_id")
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"message": i18n.T(lang, "invalid_course_id"),
+			"message": i18n.T(lang, "errors.invalid_id"),
 		})
 		return
 	}
@@ -383,7 +394,7 @@ func (cpc CoursePlanItemController) Update(c *gin.Context) {
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{
-				"message": i18n.T(lang, "course_plan_item_not_found"),
+				"message": i18n.T(lang, "course_plan_item.not_found"),
 			})
 			return
 		}
@@ -394,20 +405,20 @@ func (cpc CoursePlanItemController) Update(c *gin.Context) {
 		return
 	}
 
-	var request dto.UpdateCoursePlanItemRequest
+	var req request.UpdateCoursePlanItemRequest
 
-	if err := c.ShouldBindJSON(&request); err != nil {
+	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"message": err.Error(),
 		})
 		return
 	}
 
-	if request.Status != nil {
-		coursePlanItem.Status = *request.Status
+	if req.Status != nil {
+		coursePlanItem.Status = *req.Status
 	}
-	if request.Remarks != nil {
-		coursePlanItem.Remarks = request.Remarks
+	if req.Remarks != nil {
+		coursePlanItem.Remarks = req.Remarks
 	}
 
 	if err := repo.Update(&coursePlanItem); err != nil {
@@ -428,7 +439,7 @@ func (cpc CoursePlanItemController) Delete(c *gin.Context) {
 	coursePlanID, err := helpers.ParseUintParam(c, "course_plan_id")
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"message": i18n.T(lang, "invalid_course_plan_id"),
+			"message": i18n.T(lang, "errors.invalid_id"),
 		})
 		return
 	}
@@ -436,7 +447,7 @@ func (cpc CoursePlanItemController) Delete(c *gin.Context) {
 	courseID, err := helpers.ParseUintParam(c, "course_id")
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"message": i18n.T(lang, "invalid_course_id"),
+			"message": i18n.T(lang, "errors.invalid_id"),
 		})
 		return
 	}
@@ -453,6 +464,6 @@ func (cpc CoursePlanItemController) Delete(c *gin.Context) {
 	repositories.InvalidateCachePrefixes("course_plan_item")
 
 	c.JSON(http.StatusOK, gin.H{
-		"message": i18n.T(lang, "course_plan_item_deleted"),
+		"message": i18n.T(lang, "course_plan_item.deleted"),
 	})
 }

@@ -1,15 +1,22 @@
+import { z } from "zod";
+import { CourseDtoSchema, type CourseDto } from "~/dto/courseDto";
+import { CourseMapper } from "~/mapper/courseMapper";
+import type { Course } from "~/models/course";
+
 export const CourseService = {
-    async getCourses() {
+    async getCourses(): Promise<Course[]> {
         const { $api } = useNuxtApp();
-        return await $api("/courses");
+        const response = await $api<CourseDto[]>("/courses");
+        return z.array(CourseDtoSchema).parse(response).map(CourseMapper.toModel);
     },
 
-    async getCourse(id: number) {
+    async getCourse(id: number): Promise<Course> {
         const { $api } = useNuxtApp();
-        return await $api(`/courses/${id}`);
+        const response = await $api<CourseDto>(`/courses/${id}`);
+        return CourseMapper.toModel(CourseDtoSchema.parse(response));
     },
 
-    async createCourse(course: any) {
+    async createCourse(course: { code: string; name: string; credits: number }) {
         const { $api } = useNuxtApp();
         return await $api("/admin/courses", {
             method: "POST",
@@ -17,7 +24,7 @@ export const CourseService = {
         });
     },
 
-    async updateCourse(id: number, course: any) {
+    async updateCourse(id: number, course: { code?: string; name?: string; credits?: number }) {
         const { $api } = useNuxtApp();
         return await $api(`/admin/courses/${id}`, {
             method: "PUT",

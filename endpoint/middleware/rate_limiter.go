@@ -6,6 +6,7 @@ import (
 	"sync"
 	"time"
 	"yosimaril/CourseEnrollment/i18n"
+	"yosimaril/CourseEnrollment/utils/helpers"
 
 	"github.com/gin-gonic/gin"
 	"golang.org/x/time/rate"
@@ -28,10 +29,7 @@ const (
 
 func RateLimiter() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		lang := c.GetHeader("Accept-Language")
-		if lang == "" {
-			lang = "en"
-		}
+		lang := helpers.GetLang(c)
 
 		ip := c.ClientIP()
 
@@ -55,7 +53,7 @@ func RateLimiter() gin.HandlerFunc {
 
 		if !allowed {
 			c.JSON(http.StatusTooManyRequests, gin.H{
-				"message": i18n.T(lang, "too_many_requests"),
+				"message": i18n.T(lang, "common.too_many_requests"),
 			})
 
 			c.Abort()

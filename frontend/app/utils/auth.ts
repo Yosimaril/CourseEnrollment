@@ -6,6 +6,7 @@ type JwtPayload = {
     user_role?: string
     role?: string
     userRole?: string
+    exp?: number
 }
 
 export function getStoredToken() {
@@ -60,6 +61,10 @@ export function getRoleFromToken(token: string | null | undefined) {
         }
 
         const decodedPayload = JSON.parse(decodeBase64Url(payload)) as JwtPayload
+        if (typeof decodedPayload.exp === "number" && decodedPayload.exp * 1000 <= Date.now()) {
+            return null
+        }
+
         const role = decodedPayload.user_role ?? decodedPayload.role ?? decodedPayload.userRole
 
         if (role === UserRoleEnum.ADMIN || role === UserRoleEnum.STUDENT) {

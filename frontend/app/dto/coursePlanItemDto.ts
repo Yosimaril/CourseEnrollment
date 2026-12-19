@@ -4,6 +4,7 @@ import { CoursePlanItemStatusEnum } from "../constants/coursePlanItemStatusEnum"
 import { CourseDtoSchema } from "./courseDto";
 
 export const CoursePlanItemDtoSchema = BaseTimestampDto.extend({
+    ulid: z.string(),
     course_plan_id: z.number(),
     course_id: z.number(),
     status: z.enum(CoursePlanItemStatusEnum),

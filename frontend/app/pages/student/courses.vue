@@ -18,6 +18,21 @@
         </NuxtLink>
       </div>
 
+      <SearchBar
+        v-model="searchInput"
+        input-id="student-course-search"
+        label="Search courses by name or code"
+        placeholder="Search by course name or code..."
+        @search="submitSearch"
+      />
+
+      <PaginationControls
+        v-if="!isLoading && !errorMessage"
+        :current-page="currentPage"
+        :total-pages="totalPages"
+        @page-change="goToPage"
+      />
+
       <div v-if="isLoading" class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <div v-for="index in 6" :key="index" class="rounded-md border border-slate-200 bg-slate-50 p-5">
           <div class="h-4 w-24 rounded bg-slate-200"></div>
@@ -31,9 +46,13 @@
         {{ errorMessage }}
       </p>
 
-      <div v-else class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div v-else-if="paginatedCourses.length === 0" class="mt-6 rounded-md border border-slate-200 bg-slate-50 p-5 text-slate-600">
+        No courses match your search.
+      </div>
+
+      <div v-else class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <article
-          v-for="course in courses"
+          v-for="course in paginatedCourses"
           :key="course.id"
           class="flex h-full flex-col rounded-md border border-slate-200 bg-slate-50 p-5"
         >
@@ -49,7 +68,7 @@
 
           <button
             type="button"
-            class="mt-5 inline-flex min-h-11 items-center justify-center rounded-md bg-blue-900 px-4 py-2 font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-75"
+            class="mt-5 inline-flex min-h-11 items-center justify-center rounded-md bg-blue-900 px-4 py-2 font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-400 disabled:opacity-75"
             :disabled="pendingCourseIds.includes(course.id) || addedCourseIds.includes(course.id)"
             @click="addCourse(course.id)"
           >
@@ -68,7 +87,11 @@
 </template>
 
 <script setup lang="ts">
+import PaginationControls from "~/components/PaginationControls.vue"
+import SearchBar from "~/components/SearchBar.vue"
+import { useSearchPagination } from "~/composables/useSearchPagination"
 import { CourseService } from "~/services/course"
+import { CoursePlanService } from "~/services/coursePlan"
 import { CoursePlanItemService } from "~/services/coursePlanItem"
 import type { Course } from "~/models/course"
 import { extractErrorMessage } from "~/utils/auth"
@@ -83,10 +106,31 @@ const errorMessage = ref("")
 const pendingCourseIds = ref<number[]>([])
 const addedCourseIds = ref<number[]>([])
 
+const {
+  searchInput,
+  currentPage,
+  totalPages,
+  paginatedItems: paginatedCourses,
+  submitSearch,
+  goToPage,
+} = useSearchPagination(
+  courses,
+  (course, query) =>
+    course.name.toLowerCase().includes(query) ||
+    course.code.toLowerCase().includes(query),
+  15,
+)
+
 onMounted(async () => {
   try {
-    const response = await CourseService.getCourses()
-    courses.value = Array.isArray(response) ? response : []
+    const [coursesResponse, currentPlan] = await Promise.all([
+      CourseService.getCourses(),
+      CoursePlanService.getMyCoursePlan().catch(() => null),
+    ])
+    courses.value = Array.isArray(coursesResponse) ? coursesResponse : []
+    if (currentPlan?.items) {
+      addedCourseIds.value = currentPlan.items.map((item) => item.courseId)
+    }
   } catch (error) {
     errorMessage.value = extractErrorMessage(error, "Unable to load courses right now.")
   } finally {

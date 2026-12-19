@@ -28,16 +28,8 @@
                 </label>
 
                 <label class="block space-y-2">
-                    <span class="block text-md font-semibold text-slate-900">Role</span>
-                    <select v-model="form.role" class="w-full rounded-md border border-slate-200 bg-slate-100 px-4 py-2 outline-none transition focus:border-blue-900" required>
-                        <option :value="UserRoleEnum.STUDENT">Student</option>
-                        <option :value="UserRoleEnum.ADMIN">Admin</option>
-                    </select>
-                </label>
-
-                <label class="block space-y-2">
                     <span class="block text-md font-semibold text-slate-900">NRP</span>
-                    <input v-model.trim="form.nrp" type="text" class="w-full rounded-md border border-slate-200 bg-slate-100 px-4 py-2 outline-none transition focus:border-blue-900" />
+                    <input v-model.trim="form.nrp" type="text" minlength="9" maxlength="9" class="w-full rounded-md border border-slate-200 bg-slate-100 px-4 py-2 outline-none transition focus:border-blue-900" required />
                 </label>
 
                 <label class="block space-y-2">
@@ -56,7 +48,6 @@
 </template>
 
 <script setup lang="ts">
-import { UserRoleEnum } from "~/constants/userRoleEnum";
 import type { Student } from "~/models/student";
 import { StudentService } from "~/services/student";
 import { extractErrorMessage } from "~/utils/auth";
@@ -71,7 +62,6 @@ const studentId = Number(route.params.id);
 const form = reactive({
     username: "",
     email: "",
-    role: UserRoleEnum.STUDENT,
     nrp: "",
     maxCredits: "",
 });
@@ -86,9 +76,8 @@ onMounted(async () => {
         const response: Student = await StudentService.getStudent(studentId);
         form.username = response.username;
         form.email = response.email;
-        form.role = response.role;
-        form.nrp = response.nrp ?? "";
-        form.maxCredits = response.maxCredits !== undefined && response.maxCredits !== null ? String(response.maxCredits) : "";
+        form.nrp = response.nrp;
+        form.maxCredits = String(response.maxCredits);
     } catch (error) {
         errorMessage.value = extractErrorMessage(error, "Unable to load student right now.");
     } finally {
@@ -104,8 +93,7 @@ async function submitUpdate() {
         await StudentService.updateStudent(studentId, {
             username: form.username,
             email: form.email,
-            role: form.role,
-            nrp: form.nrp ? form.nrp : undefined,
+            nrp: form.nrp,
             max_credits: form.maxCredits !== "" ? Number(form.maxCredits) : undefined,
         });
 

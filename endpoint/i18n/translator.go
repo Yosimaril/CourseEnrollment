@@ -7,19 +7,35 @@ import (
 
 var languages = map[string]map[string]string{}
 
+func flattenMessages(prefix string, src map[string]any, dst map[string]string) {
+	for k, v := range src {
+		key := k
+		if prefix != "" {
+			key = prefix + "." + k
+		}
+
+		switch val := v.(type) {
+		case string:
+			dst[key] = val
+		case map[string]any:
+			flattenMessages(key, val, dst)
+		}
+	}
+}
+
 func LoadLanguage(lang string, file string) error {
 	data, err := os.ReadFile(file)
 	if err != nil {
 		return err
 	}
 
-	var messages map[string]string
-
-	err = json.Unmarshal(data, &messages)
-	if err != nil {
+	var raw map[string]any
+	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
 
+	messages := make(map[string]string)
+	flattenMessages("", raw, messages)
 	languages[lang] = messages
 
 	return nil
@@ -27,7 +43,12 @@ func LoadLanguage(lang string, file string) error {
 
 func T(lang, key string) string {
 	if messages, ok := languages[lang]; ok {
+		if value, ok := messages[key]; ok {
+			return value
+		}
+	}
 
+	if messages, ok := languages["en"]; ok {
 		if value, ok := messages[key]; ok {
 			return value
 		}

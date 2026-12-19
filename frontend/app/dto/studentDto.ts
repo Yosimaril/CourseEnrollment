@@ -1,15 +1,19 @@
 import { z } from "zod";
 import { BaseIdDto } from "./baseIdDto";
 import { BaseTimestampDto } from "./baseTimestampDto";
-import { CoursePlanDtoSchema } from "./coursePlanDto";
+import { CoursePlanDtoSchema, type CoursePlanDto } from "./coursePlanDto";
 
-export const StudentDtoSchema = BaseIdDto.merge(BaseTimestampDto).extend({
+const StudentBaseDtoSchema = BaseIdDto.merge(BaseTimestampDto).extend({
     username: z.string(),
-    email: z.email().optional(),
-    password: z.string().nullable().optional(),
+    email: z.email(),
     nrp: z.string(),
     max_credits: z.number().optional(),
-    course_plans: z.array(CoursePlanDtoSchema).optional(),
 });
 
-export type StudentDto = z.infer<typeof StudentDtoSchema>;
+export type StudentDto = z.infer<typeof StudentBaseDtoSchema> & {
+    course_plans?: CoursePlanDto[];
+};
+
+export const StudentDtoSchema: z.ZodType<StudentDto> = StudentBaseDtoSchema.extend({
+    course_plans: z.array(z.lazy(() => CoursePlanDtoSchema)).optional(),
+});

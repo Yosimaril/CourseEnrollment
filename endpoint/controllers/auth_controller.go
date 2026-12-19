@@ -2,11 +2,15 @@ package controllers
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
 
+	"yosimaril/CourseEnrollment/constants"
 	"yosimaril/CourseEnrollment/dto"
+	"yosimaril/CourseEnrollment/dto/request"
+	"yosimaril/CourseEnrollment/dto/response"
 	"yosimaril/CourseEnrollment/i18n"
 	"yosimaril/CourseEnrollment/models"
 	"yosimaril/CourseEnrollment/repositories"
@@ -18,105 +22,174 @@ type AuthController struct{}
 
 func (ac AuthController) Login(c *gin.Context) {
 	lang := helpers.GetLang(c)
-	var request dto.LoginRequest
+	var req request.LoginRequest
 
-	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"message": err.Error(),
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
+		return
+	}
+
+	adminRepo := repositories.AdminRepository{}
+	if admin, err := adminRepo.GetByEmail(req.Email); err == nil {
+		if err := bcrypt.CompareHashAndPassword([]byte(admin.Password), []byte(req.Password)); err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"message": i18n.T(lang, "auth.invalid_credentials")})
+			return
+		}
+
+		tokenString, err := token.GenerateToken(admin.ID, constants.RoleAdmin)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"message": i18n.T(lang, "auth.failed_to_generate_token")})
+			return
+		}
+
+		c.JSON(http.StatusOK, response.AuthResponse{
+			Message: i18n.T(lang, "auth.login_successful"),
+			Token:   tokenString,
 		})
 		return
 	}
 
-	userRepo := repositories.UserRepository{}
-	user, err := userRepo.GetByEmail(request.Email)
-
+	studentRepo := repositories.StudentRepository{}
+	student, err := studentRepo.GetByEmail(req.Email)
 	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{
-			"message": i18n.T(lang, "invalid_credentials"),
-		})
+		c.JSON(http.StatusUnauthorized, gin.H{"message": i18n.T(lang, "auth.invalid_credentials")})
 		return
 	}
 
-	err = bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(request.Password))
+	if err := bcrypt.CompareHashAndPassword([]byte(student.Password), []byte(req.Password)); err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"message": i18n.T(lang, "auth.invalid_credentials")})
+		return
+	}
+
+	tokenString, err := token.GenerateToken(student.ID, constants.RoleStudent)
 	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{
-			"message": i18n.T(lang, "invalid_credentials"),
-		})
+		c.JSON(http.StatusInternalServerError, gin.H{"message": i18n.T(lang, "auth.failed_to_generate_token")})
 		return
 	}
 
-	tokenString, err := token.GenerateToken(user.ID, user.Role)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"message": i18n.T(lang, "failed_to_generate_token"),
-		})
-		return
-	}
-
-	c.JSON(http.StatusOK, gin.H{
-		"message": i18n.T(lang, "login_successful"),
-		"token":   tokenString,
+	c.JSON(http.StatusOK, response.AuthResponse{
+		Message: i18n.T(lang, "auth.login_successful"),
+		Token:   tokenString,
 	})
 }
 
 func (ac AuthController) Register(c *gin.Context) {
 	lang := helpers.GetLang(c)
-	var request dto.RegisterRequest
+	var req request.RegisterRequest
 
-	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"message": err.Error(),
-		})
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}
 
-	userRepo := repositories.UserRepository{}
+	adminRepo := repositories.AdminRepository{}
+	studentRepo := repositories.StudentRepository{}
 
-	_, err := userRepo.GetByEmail(request.Email)
-	if err == nil {
-		c.JSON(http.StatusConflict, gin.H{
-			"message": i18n.T(lang, "email_already_registered"),
-		})
+	if _, err := adminRepo.GetByEmail(req.Email); err == nil {
+		c.JSON(http.StatusConflict, gin.H{"message": i18n.T(lang, "auth.email_already_registered")})
+		return
+	}
+	if _, err := studentRepo.GetByEmail(req.Email); err == nil {
+		c.JSON(http.StatusConflict, gin.H{"message": i18n.T(lang, "auth.email_already_registered")})
 		return
 	}
 
-	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(request.Password), bcrypt.DefaultCost)
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"message": i18n.T(lang, "failed_to_hash_password"),
+		c.JSON(http.StatusInternalServerError, gin.H{"message": i18n.T(lang, "auth.failed_to_hash_password")})
+		return
+	}
+
+	if req.Role == constants.RoleAdmin {
+		admin := models.Admin{
+			Username: req.Username,
+			Email:    req.Email,
+			Password: string(hashedPassword),
+		}
+
+		if err := adminRepo.Create(&admin); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+			return
+		}
+
+		repositories.InvalidateCachePrefixes("admin")
+
+		tokenString, err := token.GenerateToken(admin.ID, constants.RoleAdmin)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"message": i18n.T(lang, "auth.failed_to_generate_token")})
+			return
+		}
+
+		ulid := admin.Ulid
+		c.JSON(http.StatusCreated, response.AuthResponse{
+			Message: i18n.T(lang, "auth.registration_successful"),
+			Token:   tokenString,
+			User: &response.AuthUserResponse{
+				BaseId:   dto.BaseId{ID: admin.ID},
+				Ulid:     &ulid,
+				Username: admin.Username,
+				Email:    admin.Email,
+				Role:     constants.RoleAdmin,
+				BaseTimestamp: dto.BaseTimestamp{
+					CreatedAt: admin.CreatedAt,
+					UpdatedAt: admin.UpdatedAt,
+				},
+			},
 		})
 		return
 	}
 
-	user := models.User{
-		Username:   request.Username,
-		Email:      request.Email,
+	if req.Nrp == nil || strings.TrimSpace(*req.Nrp) == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"message": i18n.T(lang, "student.nrp_required")})
+		return
+	}
+
+	nrp := strings.TrimSpace(*req.Nrp)
+	if _, err := studentRepo.GetByNrp(nrp); err == nil {
+		c.JSON(http.StatusConflict, gin.H{"message": i18n.T(lang, "student.nrp_already_registered")})
+		return
+	}
+
+	maxCredits := 0
+	if req.MaxCredits != nil {
+		maxCredits = *req.MaxCredits
+	}
+
+	student := models.Student{
+		Nrp:        nrp,
+		Username:   req.Username,
+		Email:      req.Email,
 		Password:   string(hashedPassword),
-		Role:       request.Role,
-		Nrp:        request.Nrp,
-		MaxCredits: request.MaxCredits,
+		MaxCredits: maxCredits,
 	}
 
-	if err := userRepo.Create(&user); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"message": err.Error(),
-		})
+	if err := studentRepo.Create(&student); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
 	}
 
-	repositories.InvalidateCachePrefixes("user")
+	repositories.InvalidateCachePrefixes("student")
 
-	tokenString, err := token.GenerateToken(user.ID, user.Role)
+	tokenString, err := token.GenerateToken(student.ID, constants.RoleStudent)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"message": i18n.T(lang, "failed_to_generate_token"),
-		})
+		c.JSON(http.StatusInternalServerError, gin.H{"message": i18n.T(lang, "auth.failed_to_generate_token")})
 		return
 	}
 
-	c.JSON(http.StatusCreated, gin.H{
-		"message": i18n.T(lang, "registration_successful"),
-		"user":    user,
-		"token":   tokenString,
+	c.JSON(http.StatusCreated, response.AuthResponse{
+		Message: i18n.T(lang, "auth.registration_successful"),
+		Token:   tokenString,
+		User: &response.AuthUserResponse{
+			BaseId:     dto.BaseId{ID: student.ID},
+			Username:   student.Username,
+			Email:      student.Email,
+			Role:       constants.RoleStudent,
+			Nrp:        &student.Nrp,
+			MaxCredits: &student.MaxCredits,
+			BaseTimestamp: dto.BaseTimestamp{
+				CreatedAt: student.CreatedAt,
+				UpdatedAt: student.UpdatedAt,
+			},
+		},
 	})
 }

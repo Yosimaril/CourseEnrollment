@@ -29,7 +29,7 @@
 
                 <label class="block space-y-2">
                     <span class="block text-md font-semibold text-slate-900">NRP</span>
-                    <input v-model.trim="form.nrp" type="text" placeholder="12345678" class="w-full rounded-md border border-slate-200 bg-slate-100 px-4 py-2 outline-none transition focus:border-blue-900" />
+                    <input v-model.trim="form.nrp" type="text" placeholder="160000001" minlength="9" maxlength="9" class="w-full rounded-md border border-slate-200 bg-slate-100 px-4 py-2 outline-none transition focus:border-blue-900" required />
                 </label>
 
                 <label class="block space-y-2">
@@ -48,7 +48,6 @@
 </template>
 
 <script setup lang="ts">
-import { UserRoleEnum } from "~/constants/userRoleEnum";
 import { StudentService } from "~/services/student";
 import { extractErrorMessage } from "~/utils/auth";
 
@@ -76,8 +75,7 @@ async function submitCreate() {
             username: form.username,
             email: form.email,
             password: form.password,
-            role: UserRoleEnum.STUDENT,
-            nrp: form.nrp ? form.nrp : undefined,
+            nrp: form.nrp,
             max_credits: form.maxCredits !== "" ? Number(form.maxCredits) : undefined,
         });
 

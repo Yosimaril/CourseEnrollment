@@ -26,6 +26,21 @@
         </div>
       </div>
 
+      <SearchBar
+        v-model="searchInput"
+        input-id="admin-course-search"
+        label="Search courses by name or code"
+        placeholder="Search by course name or code..."
+        @search="submitSearch"
+      />
+
+      <PaginationControls
+        v-if="!isLoading && !errorMessage"
+        :current-page="currentPage"
+        :total-pages="totalPages"
+        @page-change="goToPage"
+      />
+
       <div v-if="isLoading" class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <div v-for="index in 6" :key="index" class="rounded-md border border-slate-200 bg-slate-50 p-5">
           <div class="h-4 w-24 rounded bg-slate-200"></div>
@@ -39,9 +54,13 @@
         {{ errorMessage }}
       </p>
 
-      <div v-else class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div v-else-if="paginatedCourses.length === 0" class="mt-6 rounded-md border border-slate-200 bg-slate-50 p-5 text-slate-600">
+        No courses match your search.
+      </div>
+
+      <div v-else class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <article
-          v-for="course in courses"
+          v-for="course in paginatedCourses"
           :key="course.id"
           class="flex h-full flex-col rounded-md border border-slate-200 bg-slate-50 p-5"
         >
@@ -106,7 +125,10 @@
 import { CourseService } from "~/services/course"
 import type { Course } from "~/models/course"
 import { extractErrorMessage } from "~/utils/auth"
-import Modal from "~/components/Modal.vue" 
+import Modal from "~/components/Modal.vue"
+import PaginationControls from "~/components/PaginationControls.vue"
+import SearchBar from "~/components/SearchBar.vue"
+import { useSearchPagination } from "~/composables/useSearchPagination"
 
 definePageMeta({
   middleware: ["auth", "admin"],
@@ -116,6 +138,21 @@ const route = useRoute()
 const courses = ref<Course[]>([])
 const isLoading = ref(true)
 const errorMessage = ref("")
+
+const {
+  searchInput,
+  currentPage,
+  totalPages,
+  paginatedItems: paginatedCourses,
+  submitSearch,
+  goToPage,
+} = useSearchPagination(
+  courses,
+  (course, query) =>
+    course.name.toLowerCase().includes(query) ||
+    course.code.toLowerCase().includes(query),
+  15,
+)
 
 const isModalOpen = ref(false)
 const courseToDelete = ref<Course | null>(null)

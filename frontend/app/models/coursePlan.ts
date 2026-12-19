@@ -1,12 +1,13 @@
-import type { BaseId } from "./baseId";
-import type { BaseTimestamp } from "./baseTimestamp";
+import type { BaseId } from "./base";
+import type { BaseTimestamp } from "./base";
 import { CoursePlanStatusEnum } from "../constants/coursePlanStatusEnum";
 import type { CoursePlanItem } from "./coursePlanItem";
-import type { User } from "./user";
+import type { Student } from "./student";
 
 export interface CoursePlan extends BaseId, BaseTimestamp {
+    ulid: string;
     studentId: number;
     status: CoursePlanStatusEnum;
-    student?: User;
+    student?: Student;
     items: CoursePlanItem[];
 }

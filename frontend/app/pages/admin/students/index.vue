@@ -14,6 +14,21 @@
                 </div>
             </div>
 
+            <SearchBar
+                v-model="searchInput"
+                input-id="student-search"
+                label="Search students by name or NRP"
+                placeholder="Search by student name or NRP..."
+                @search="submitSearch"
+            />
+
+            <PaginationControls
+                v-if="!isLoading && !errorMessage"
+                :current-page="currentPage"
+                :total-pages="totalPages"
+                @page-change="goToPage"
+            />
+
             <div v-if="isLoading" class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 <div v-for="index in 6" :key="index" class="rounded-md border border-slate-200 bg-slate-50 p-5">
                     <div class="h-4 w-24 rounded bg-slate-200"></div>
@@ -28,18 +43,21 @@
                 {{ errorMessage }}
             </p>
 
-            <div v-else class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                <article v-for="student in students" :key="student.id" class="flex h-full flex-col rounded-md border border-slate-200 bg-slate-50 p-5">
+            <div v-else-if="paginatedStudents.length === 0" class="mt-6 rounded-md border border-slate-200 bg-slate-50 p-5 text-slate-600">
+                No students match your search.
+            </div>
+
+            <div v-else class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <article v-for="student in paginatedStudents" :key="student.id" class="flex h-full flex-col rounded-md border border-slate-200 bg-slate-50 p-5">
                     <p class="text-sm font-semibold uppercase tracking-[0.08em] text-slate-500">
-                        {{ student.role }}
+                        {{ student.nrp }}
                     </p>
                     <h2 class="mt-3 text-xl font-bold text-slate-900">
                         {{ student.username }}
                     </h2>
                     <div class="mt-3 space-y-2 text-sm text-slate-600">
                         <p>{{ student.email }}</p>
-                        <p v-if="student.nrp">NRP: {{ student.nrp }}</p>
-                        <p v-if="student.maxCredits !== undefined && student.maxCredits !== null">Max credits: {{ student.maxCredits }}</p>
+                        <p>Max credits: {{ student.maxCredits }}</p>
                     </div>
 
                     <div class="mt-5 flex gap-3">
@@ -71,6 +89,9 @@
 
 <script setup lang="ts">
 import Modal from "~/components/Modal.vue";
+import PaginationControls from "~/components/PaginationControls.vue";
+import SearchBar from "~/components/SearchBar.vue";
+import { useSearchPagination } from "~/composables/useSearchPagination";
 import type { Student } from "~/models/student";
 import { StudentService } from "~/services/student";
 import { extractErrorMessage } from "~/utils/auth";
@@ -83,6 +104,21 @@ const route = useRoute();
 const students = ref<Student[]>([]);
 const isLoading = ref(true);
 const errorMessage = ref("");
+
+const {
+    searchInput,
+    currentPage,
+    totalPages,
+    paginatedItems: paginatedStudents,
+    submitSearch,
+    goToPage,
+} = useSearchPagination(
+    students,
+    (student, query) =>
+        student.username.toLowerCase().includes(query) ||
+        student.nrp.toLowerCase().includes(query),
+    15,
+);
 
 const isModalOpen = ref(false);
 const studentToDelete = ref<Student | null>(null);

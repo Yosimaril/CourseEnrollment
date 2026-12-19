@@ -1,4 +1,4 @@
-package dto
+package request
 
 import "yosimaril/CourseEnrollment/constants"
 
@@ -8,7 +8,7 @@ type CreateCoursePlanRequest struct {
 }
 
 type UpdateCoursePlanRequest struct {
-	StudentID *uint                       `json:"student_id"`
+	StudentID *uint                       `json:"student_id" binding:"omitempty"`
 	Status    *constants.CoursePlanStatus `json:"status" binding:"omitempty,oneof=DRAFT APPROVED PARTIALLY_APPROVED REJECTED SUBMITTED"`
 }
 

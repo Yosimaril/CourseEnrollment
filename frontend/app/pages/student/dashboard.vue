@@ -8,11 +8,11 @@
                     <p class="mt-4 max-w-3xl text-base leading-7 text-slate-600">Browse the course catalog, manage your basket, and track approval history from one overview.</p>
                 </div>
 
-                <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                     <NuxtLink to="/student/courses" class="inline-flex min-h-11 items-center justify-center rounded-md bg-blue-900 px-4 py-2 font-semibold text-white transition hover:bg-blue-800"> Browse courses </NuxtLink>
                     <NuxtLink to="/student/course-plan" class="inline-flex min-h-11 items-center justify-center rounded-md border border-slate-200 bg-white px-4 py-2 font-semibold text-slate-900 transition hover:border-blue-900"> My course plan </NuxtLink>
                     <NuxtLink to="/student/approval-status" class="inline-flex min-h-11 items-center justify-center rounded-md border border-slate-200 bg-white px-4 py-2 font-semibold text-slate-900 transition hover:border-blue-900"> Approval history </NuxtLink>
-                    <button type="button" class="inline-flex min-h-11 items-center justify-center rounded-md border border-slate-200 bg-white px-4 py-2 font-semibold text-slate-900 transition hover:border-blue-900" @click="logout">Logout</button>
+                    <button type="button" class="inline-flex min-h-11 items-center justify-center rounded-md bg-red-600 px-4 py-2 font-semibold text-white transition hover:bg-red-500 sm:ml-auto" @click="logout">Logout</button>
                 </div>
             </div>
 

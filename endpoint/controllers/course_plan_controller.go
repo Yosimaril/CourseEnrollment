@@ -9,7 +9,7 @@ import (
 
 	"yosimaril/CourseEnrollment/config"
 	"yosimaril/CourseEnrollment/constants"
-	"yosimaril/CourseEnrollment/dto"
+	"yosimaril/CourseEnrollment/dto/request"
 	"yosimaril/CourseEnrollment/i18n"
 	"yosimaril/CourseEnrollment/models"
 	"yosimaril/CourseEnrollment/repositories"
@@ -29,7 +29,7 @@ func (cpc CoursePlanController) GetAll(c *gin.Context) {
 		parsedID, err := helpers.ParseUintQuery(c, "student_id")
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{
-				"message": i18n.T(lang, "invalid_student_id"),
+				"message": i18n.T(lang, "errors.invalid_id"),
 			})
 			return
 		}
@@ -53,20 +53,26 @@ func (cpc CoursePlanController) GetAll(c *gin.Context) {
 func (cpc CoursePlanController) GetCurrentCoursePlan(c *gin.Context) {
 	claimsValue, exists := c.Get("claims")
 	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"message": "Unauthorized"})
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"message": i18n.T(helpers.GetLang(c), "errors.unauthorized"),
+		})
 		return
 	}
 
 	claims, ok := claimsValue.(*token.Claims)
 	if !ok || claims.UserRole != constants.RoleStudent {
-		c.JSON(http.StatusForbidden, gin.H{"message": "Forbidden"})
+		c.JSON(http.StatusForbidden, gin.H{
+			"message": i18n.T(helpers.GetLang(c), "errors.forbidden"),
+		})
 		return
 	}
 
 	repo := repositories.CoursePlanRepository{}
 	coursePlan, err := repo.GetDraftByStudent(claims.UserID)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"message": "Draft course plan not found"})
+		c.JSON(http.StatusNotFound, gin.H{
+			"message": i18n.T(helpers.GetLang(c), "course_plan.not_found"),
+		})
 		return
 	}
 
@@ -76,13 +82,17 @@ func (cpc CoursePlanController) GetCurrentCoursePlan(c *gin.Context) {
 func (cpc CoursePlanController) GetCoursePlans(c *gin.Context) {
 	claimsValue, exists := c.Get("claims")
 	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"message": "Unauthorized"})
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"message": i18n.T(helpers.GetLang(c), "errors.unauthorized"),
+		})
 		return
 	}
 
 	claims, ok := claimsValue.(*token.Claims)
 	if !ok {
-		c.JSON(http.StatusForbidden, gin.H{"message": "Forbidden"})
+		c.JSON(http.StatusForbidden, gin.H{
+			"message": i18n.T(helpers.GetLang(c), "errors.forbidden"),
+		})
 		return
 	}
 
@@ -99,25 +109,33 @@ func (cpc CoursePlanController) GetCoursePlans(c *gin.Context) {
 func (cpc CoursePlanController) SubmitCurrentCoursePlan(c *gin.Context) {
 	claimsValue, exists := c.Get("claims")
 	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"message": "Unauthorized"})
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"message": i18n.T(helpers.GetLang(c), "errors.unauthorized"),
+		})
 		return
 	}
 
 	claims, ok := claimsValue.(*token.Claims)
 	if !ok || claims.UserRole != constants.RoleStudent {
-		c.JSON(http.StatusForbidden, gin.H{"message": "Forbidden"})
+		c.JSON(http.StatusForbidden, gin.H{
+			"message": i18n.T(helpers.GetLang(c), "errors.forbidden"),
+		})
 		return
 	}
 
 	repo := repositories.CoursePlanRepository{}
 	coursePlan, err := repo.GetDraftByStudent(claims.UserID)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"message": "Draft course plan not found"})
+		c.JSON(http.StatusNotFound, gin.H{
+			"message": i18n.T(helpers.GetLang(c), "course_plan.not_found"),
+		})
 		return
 	}
 
 	if len(coursePlan.Items) == 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "Course plan is empty"})
+		c.JSON(http.StatusBadRequest, gin.H{
+			"message": i18n.T(helpers.GetLang(c), "course_plan.empty"),
+		})
 		return
 	}
 
@@ -135,19 +153,25 @@ func (cpc CoursePlanController) SubmitCurrentCoursePlan(c *gin.Context) {
 func (cpc CoursePlanController) CancelCoursePlan(c *gin.Context) {
 	claimsValue, exists := c.Get("claims")
 	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"message": "Unauthorized"})
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"message": i18n.T(helpers.GetLang(c), "errors.unauthorized"),
+		})
 		return
 	}
 
 	claims, ok := claimsValue.(*token.Claims)
 	if !ok || claims.UserRole != constants.RoleStudent {
-		c.JSON(http.StatusForbidden, gin.H{"message": "Forbidden"})
+		c.JSON(http.StatusForbidden, gin.H{
+			"message": i18n.T(helpers.GetLang(c), "errors.forbidden"),
+		})
 		return
 	}
 
 	id, err := helpers.ParseUintParam(c, "id")
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "Invalid id"})
+		c.JSON(http.StatusBadRequest, gin.H{
+			"message": i18n.T(helpers.GetLang(c), "errors.invalid_id"),
+		})
 		return
 	}
 
@@ -155,44 +179,58 @@ func (cpc CoursePlanController) CancelCoursePlan(c *gin.Context) {
 	coursePlan, err := repo.GetByID(id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			c.JSON(http.StatusNotFound, gin.H{"message": "Course plan not found"})
+			c.JSON(http.StatusNotFound, gin.H{
+				"message": i18n.T(helpers.GetLang(c), "course_plan.not_found"),
+			})
 			return
 		}
-		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"message": err.Error(),
+		})
 		return
 	}
 
 	if coursePlan.StudentID != claims.UserID {
-		c.JSON(http.StatusForbidden, gin.H{"message": "Forbidden"})
+		c.JSON(http.StatusForbidden, gin.H{
+			"message": i18n.T(helpers.GetLang(c), "errors.forbidden"),
+		})
 		return
 	}
 
 	if coursePlan.Status == constants.CoursePlanApproved {
-		c.JSON(http.StatusForbidden, gin.H{"message": "Approved course plan cannot be cancelled"})
+		c.JSON(http.StatusForbidden, gin.H{
+			"message": i18n.T(helpers.GetLang(c), "course_plan.approved_cannot_cancel"),
+		})
 		return
 	}
 
 	if err := repo.Delete(id); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"message": err.Error(),
+		})
 		return
 	}
 
 	repositories.InvalidateCachePrefixes("course_plan_item")
 
-	c.JSON(http.StatusOK, gin.H{"message": "Course plan cancelled"})
+	c.JSON(http.StatusOK, gin.H{
+		"message": i18n.T(helpers.GetLang(c), "course_plan.cancelled"),
+	})
 }
 
 func (cpc CoursePlanController) ReviewCoursePlan(c *gin.Context) {
-	var request dto.ReviewCoursePlanRequest
+	var req request.ReviewCoursePlanRequest
 
-	if err := c.ShouldBindJSON(&request); err != nil {
+	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}
 
 	id, err := helpers.ParseUintParam(c, "id")
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "Invalid id"})
+		c.JSON(http.StatusBadRequest, gin.H{
+			"message": i18n.T(helpers.GetLang(c), "errors.invalid_id"),
+		})
 		return
 	}
 
@@ -200,25 +238,29 @@ func (cpc CoursePlanController) ReviewCoursePlan(c *gin.Context) {
 	coursePlan, err := repo.GetByID(id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			c.JSON(http.StatusNotFound, gin.H{"message": "Course plan not found"})
+			c.JSON(http.StatusNotFound, gin.H{
+				"message": i18n.T(helpers.GetLang(c), "course_plan.not_found"),
+			})
 			return
 		}
-		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"message": err.Error(),
+		})
 		return
 	}
 
-	if len(request.CourseIDs) == 0 {
+	if len(req.CourseIDs) == 0 {
 		for i := range coursePlan.Items {
-			coursePlan.Items[i].Status = request.ItemStatus
+			coursePlan.Items[i].Status = req.ItemStatus
 		}
 	} else {
 		selected := map[uint]struct{}{}
-		for _, courseID := range request.CourseIDs {
+		for _, courseID := range req.CourseIDs {
 			selected[courseID] = struct{}{}
 		}
 		for i := range coursePlan.Items {
 			if _, ok := selected[coursePlan.Items[i].CourseID]; ok {
-				coursePlan.Items[i].Status = request.ItemStatus
+				coursePlan.Items[i].Status = req.ItemStatus
 			}
 		}
 	}
@@ -282,7 +324,7 @@ func (cpc CoursePlanController) GetByID(c *gin.Context) {
 
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"message": i18n.T(lang, "invalid_id"),
+			"message": i18n.T(lang, "errors.invalid_id"),
 		})
 		return
 	}
@@ -294,7 +336,7 @@ func (cpc CoursePlanController) GetByID(c *gin.Context) {
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{
-				"message": i18n.T(lang, "course_plan_not_found"),
+				"message": i18n.T(lang, "course_plan.not_found"),
 			})
 			return
 		}
@@ -308,9 +350,9 @@ func (cpc CoursePlanController) GetByID(c *gin.Context) {
 }
 
 func (cpc CoursePlanController) Create(c *gin.Context) {
-	var request dto.CreateCoursePlanRequest
+	var req request.CreateCoursePlanRequest
 
-	if err := c.ShouldBindJSON(&request); err != nil {
+	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"message": err.Error(),
 		})
@@ -318,8 +360,8 @@ func (cpc CoursePlanController) Create(c *gin.Context) {
 	}
 
 	coursePlan := models.CoursePlan{
-		StudentID: request.StudentID,
-		Status:    request.Status,
+		StudentID: req.StudentID,
+		Status:    req.Status,
 	}
 
 	repo := repositories.CoursePlanRepository{}
@@ -343,7 +385,7 @@ func (cpc CoursePlanController) Update(c *gin.Context) {
 
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"message": i18n.T(lang, "invalid_id"),
+			"message": i18n.T(lang, "errors.invalid_id"),
 		})
 		return
 	}
@@ -355,7 +397,7 @@ func (cpc CoursePlanController) Update(c *gin.Context) {
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{
-				"message": i18n.T(lang, "course_plan_not_found"),
+				"message": i18n.T(lang, "course_plan.not_found"),
 			})
 			return
 		}
@@ -366,20 +408,20 @@ func (cpc CoursePlanController) Update(c *gin.Context) {
 		return
 	}
 
-	var request dto.UpdateCoursePlanRequest
+	var req request.UpdateCoursePlanRequest
 
-	if err := c.ShouldBindJSON(&request); err != nil {
+	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"message": err.Error(),
 		})
 		return
 	}
 
-	if request.StudentID != nil {
-		coursePlan.StudentID = *request.StudentID
+	if req.StudentID != nil {
+		coursePlan.StudentID = *req.StudentID
 	}
-	if request.Status != nil {
-		coursePlan.Status = *request.Status
+	if req.Status != nil {
+		coursePlan.Status = *req.Status
 	}
 
 	if err := repo.Update(&coursePlan); err != nil {
@@ -401,7 +443,7 @@ func (cpc CoursePlanController) Delete(c *gin.Context) {
 
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"message": i18n.T(lang, "invalid_id"),
+			"message": i18n.T(lang, "errors.invalid_id"),
 		})
 		return
 	}
@@ -418,6 +460,6 @@ func (cpc CoursePlanController) Delete(c *gin.Context) {
 	repositories.InvalidateCachePrefixes("course_plan_item")
 
 	c.JSON(http.StatusOK, gin.H{
-		"message": i18n.T(lang, "course_plan_deleted"),
+		"message": i18n.T(lang, "course_plan.deleted"),
 	})
 }

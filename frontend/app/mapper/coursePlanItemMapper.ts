@@ -5,6 +5,7 @@ import { CourseMapper } from "./courseMapper";
 export class CoursePlanItemMapper {
     static toModel(dto: CoursePlanItemDto): CoursePlanItem {
         return {
+            ulid: dto.ulid,
             coursePlanId: dto.course_plan_id,
             courseId: dto.course_id,
             status: dto.status,
@@ -18,6 +19,7 @@ export class CoursePlanItemMapper {
 
     static toDto(model: CoursePlanItem): CoursePlanItemDto {
         return {
+            ulid: model.ulid,
             course_plan_id: model.coursePlanId,
             course_id: model.courseId,
             status: model.status,

@@ -1,5 +1,5 @@
-import type { BaseId } from "./baseId";
-import type { BaseTimestamp } from "./baseTimestamp";
+import type { BaseId } from "./base";
+import type { BaseTimestamp } from "./base";
 
 export interface Course extends BaseId, BaseTimestamp {
     code: string;

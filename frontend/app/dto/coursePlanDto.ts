@@ -2,14 +2,21 @@ import { z } from "zod";
 import { BaseIdDto } from "./baseIdDto";
 import { BaseTimestampDto } from "./baseTimestampDto";
 import { CoursePlanStatusEnum } from "../constants/coursePlanStatusEnum";
-import { UserDtoSchema } from "./userDto";
-import { CoursePlanItemDtoSchema } from "./coursePlanItemDto";
+import { StudentDtoSchema, type StudentDto } from "./studentDto";
+import { CoursePlanItemDtoSchema, type CoursePlanItemDto } from "./coursePlanItemDto";
 
-export const CoursePlanDtoSchema = BaseIdDto.merge(BaseTimestampDto).extend({
+const CoursePlanBaseDtoSchema = BaseIdDto.merge(BaseTimestampDto).extend({
+    ulid: z.string(),
     student_id: z.number(),
     status: z.enum(CoursePlanStatusEnum),
-    student: UserDtoSchema.optional(),
-    course_plan_items: z.array(CoursePlanItemDtoSchema),
+    course_plan_items: z.array(CoursePlanItemDtoSchema).default([]),
 });
 
-export type CoursePlanDto = z.infer<typeof CoursePlanDtoSchema>;
+export type CoursePlanDto = z.infer<typeof CoursePlanBaseDtoSchema> & {
+    student?: StudentDto;
+    course_plan_items: CoursePlanItemDto[];
+};
+
+export const CoursePlanDtoSchema: z.ZodType<CoursePlanDto> = CoursePlanBaseDtoSchema.extend({
+    student: z.lazy(() => StudentDtoSchema).optional(),
+});
