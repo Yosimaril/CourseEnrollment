@@ -22,7 +22,7 @@
                 <article v-for="plan in plans" :key="plan.id" class="rounded-md border border-slate-200 bg-slate-50 p-5">
                     <div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                         <div>
-                            <p class="text-sm font-semibold uppercase tracking-[0.08em] text-slate-500">Plan #{{ plan.id }}</p>
+                            <p class="text-sm font-semibold uppercase tracking-[0.08em] text-slate-500">Plan {{ plan.ulid }}</p>
                             <h2 class="mt-2 text-2xl font-bold text-slate-900">
                                 {{ plan.student?.username ?? "Student" }}
                             </h2>
@@ -93,11 +93,11 @@ async function fetchPlans() {
     }
 }
 
-function actionKey(planId: number, action: string) {
+function actionKey(planId: string, action: string) {
     return `${planId}:${action}`;
 }
 
-async function reviewPlan(planId: number, itemStatus: CoursePlanItemStatusEnum, courseIds: number[] = []) {
+async function reviewPlan(planId: string, itemStatus: CoursePlanItemStatusEnum, courseIds: string[] = []) {
     const action = courseIds.length === 0 ? `${itemStatus.toLowerCase()}-all` : `${itemStatus.toLowerCase()}-${courseIds.join("-")}`;
     const key = actionKey(planId, action);
 

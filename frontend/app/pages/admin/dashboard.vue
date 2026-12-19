@@ -54,7 +54,7 @@
                         <p class="text-sm font-semibold uppercase tracking-[0.08em] text-slate-500">Recent submissions</p>
                         <ul class="mt-3 space-y-3 text-sm text-slate-700">
                             <li v-for="plan in recentPendingPlans" :key="plan.id" class="flex items-start justify-between gap-3">
-                                <span>{{ plan.student?.username ?? `Student #${plan.studentId}` }}</span>
+                                <span>{{ plan.student?.username ?? "Student" }}</span>
                                 <span class="whitespace-nowrap text-slate-500">{{ plan.items.length }} items</span>
                             </li>
                             <li v-if="recentPendingPlans.length === 0" class="text-slate-500">No plans waiting for review.</li>
@@ -89,7 +89,7 @@ const latestApprovalLabel = computed(() => {
         return "No pending plans";
     }
 
-    return latestPlan.student?.username ?? `Student #${latestPlan.studentId}`;
+    return latestPlan.student?.username ?? "Student";
 });
 const recentPendingPlans = computed(() => pendingPlans.value.slice(0, 4));
 

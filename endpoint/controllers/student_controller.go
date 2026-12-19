@@ -5,10 +5,12 @@ import (
 	"net/http"
 
 	"yosimaril/CourseEnrollment/dto/request"
+	"yosimaril/CourseEnrollment/dto/response"
 	"yosimaril/CourseEnrollment/i18n"
 	"yosimaril/CourseEnrollment/models"
 	"yosimaril/CourseEnrollment/repositories"
 	"yosimaril/CourseEnrollment/utils/helpers"
+	"yosimaril/CourseEnrollment/utils/idcipher"
 
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
@@ -28,13 +30,19 @@ func (sc StudentController) GetAll(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, students)
+	res, err := response.NewStudentListResponse(students)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
 }
 
 func (sc StudentController) GetByID(c *gin.Context) {
 	lang := helpers.GetLang(c)
 
-	id, err := helpers.ParseUintParam(c, "id")
+	id, err := helpers.ParseEncryptedIDParam(c, "id", idcipher.ScopeStudent)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"message": i18n.T(lang, "errors.invalid_id")})
 		return
@@ -51,7 +59,13 @@ func (sc StudentController) GetByID(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, student)
+	res, err := response.NewStudentResponse(student)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
 }
 
 func (sc StudentController) Create(c *gin.Context) {
@@ -98,13 +112,20 @@ func (sc StudentController) Create(c *gin.Context) {
 	}
 
 	repositories.InvalidateCachePrefixes("student")
-	c.JSON(http.StatusCreated, student)
+
+	res, err := response.NewStudentResponse(student)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusCreated, res)
 }
 
 func (sc StudentController) Update(c *gin.Context) {
 	lang := helpers.GetLang(c)
 
-	id, err := helpers.ParseUintParam(c, "id")
+	id, err := helpers.ParseEncryptedIDParam(c, "id", idcipher.ScopeStudent)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"message": i18n.T(lang, "errors.invalid_id")})
 		return
@@ -154,13 +175,20 @@ func (sc StudentController) Update(c *gin.Context) {
 	}
 
 	repositories.InvalidateCachePrefixes("student")
-	c.JSON(http.StatusOK, student)
+
+	res, err := response.NewStudentResponse(student)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
 }
 
 func (sc StudentController) Delete(c *gin.Context) {
 	lang := helpers.GetLang(c)
 
-	id, err := helpers.ParseUintParam(c, "id")
+	id, err := helpers.ParseEncryptedIDParam(c, "id", idcipher.ScopeStudent)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"message": i18n.T(lang, "errors.invalid_id")})
 		return

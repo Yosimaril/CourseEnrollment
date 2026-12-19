@@ -1,5 +1,5 @@
 export interface BaseId {
-    id: number;
+    id: string;
 }
 
 export interface BaseUlid {

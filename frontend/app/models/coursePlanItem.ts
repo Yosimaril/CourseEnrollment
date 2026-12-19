@@ -4,8 +4,8 @@ import type { Course } from "./course";
 
 export interface CoursePlanItem extends BaseTimestamp {
     ulid: string;
-    coursePlanId: number;
-    courseId: number;
+    coursePlanId: string;
+    courseId: string;
     status: CoursePlanItemStatusEnum;
     remarks?: string | null;
     course?: Course;

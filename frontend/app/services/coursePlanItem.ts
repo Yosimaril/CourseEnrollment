@@ -1,5 +1,5 @@
 export const CoursePlanItemService = {
-    async addToPickedCourses(courseId: number) {
+    async addToPickedCourses(courseId: string) {
         const { $api } = useNuxtApp();
         return await $api("/student/picked-courses", {
             method: "POST",
@@ -9,7 +9,7 @@ export const CoursePlanItemService = {
         });
     },
 
-    async removeFromPickedCourses(courseId: number) {
+    async removeFromPickedCourses(courseId: string) {
         const { $api } = useNuxtApp();
         return await $api(`/student/picked-courses/${courseId}`, {
             method: "DELETE",

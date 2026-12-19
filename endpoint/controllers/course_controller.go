@@ -8,10 +8,12 @@ import (
 	"gorm.io/gorm"
 
 	"yosimaril/CourseEnrollment/dto/request"
+	"yosimaril/CourseEnrollment/dto/response"
 	"yosimaril/CourseEnrollment/i18n"
 	"yosimaril/CourseEnrollment/models"
 	"yosimaril/CourseEnrollment/repositories"
 	"yosimaril/CourseEnrollment/utils/helpers"
+	"yosimaril/CourseEnrollment/utils/idcipher"
 )
 
 type CourseController struct{}
@@ -20,58 +22,55 @@ func (cc CourseController) GetAll(c *gin.Context) {
 	name := c.Query("name")
 
 	repo := repositories.CourseRepository{}
-
 	courses, err := repo.GetAll(name)
-
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"message": err.Error(),
-		})
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
 	}
 
-	c.JSON(http.StatusOK, courses)
+	res, err := response.NewCourseListResponse(courses)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
 }
 
 func (cc CourseController) GetByID(c *gin.Context) {
 	lang := helpers.GetLang(c)
 
-	id, err := helpers.ParseUintParam(c, "id")
-
+	id, err := helpers.ParseEncryptedIDParam(c, "id", idcipher.ScopeCourse)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"message": i18n.T(lang, "errors.invalid_id"),
-		})
+		c.JSON(http.StatusBadRequest, gin.H{"message": i18n.T(lang, "errors.invalid_id")})
 		return
 	}
 
 	repo := repositories.CourseRepository{}
-
-	course, err := repo.GetByID(uint(id))
-
+	course, err := repo.GetByID(id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			c.JSON(http.StatusNotFound, gin.H{
-				"message": i18n.T(lang, "course.not_found"),
-			})
+			c.JSON(http.StatusNotFound, gin.H{"message": i18n.T(lang, "course.not_found")})
 			return
 		}
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"message": err.Error(),
-		})
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
 	}
 
-	c.JSON(http.StatusOK, course)
+	res, err := response.NewCourseResponse(course)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
 }
 
 func (cc CourseController) Create(c *gin.Context) {
 	var req request.CreateCourseRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"message": err.Error(),
-		})
+		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}
 
@@ -82,55 +81,45 @@ func (cc CourseController) Create(c *gin.Context) {
 	}
 
 	repo := repositories.CourseRepository{}
-
 	if err := repo.Create(&course); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"message": err.Error(),
-		})
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
 	}
 
 	repositories.InvalidateCachePrefixes("course")
 
-	c.JSON(http.StatusCreated, course)
+	res, err := response.NewCourseResponse(course)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusCreated, res)
 }
 
 func (cc CourseController) Update(c *gin.Context) {
 	lang := helpers.GetLang(c)
 
-	id, err := helpers.ParseUintParam(c, "id")
-
+	id, err := helpers.ParseEncryptedIDParam(c, "id", idcipher.ScopeCourse)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"message": i18n.T(lang, "errors.invalid_id"),
-		})
+		c.JSON(http.StatusBadRequest, gin.H{"message": i18n.T(lang, "errors.invalid_id")})
 		return
 	}
 
 	repo := repositories.CourseRepository{}
-
-	course, err := repo.GetByID(uint(id))
-
+	course, err := repo.GetByID(id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			c.JSON(http.StatusNotFound, gin.H{
-				"message": i18n.T(lang, "course.not_found"),
-			})
+			c.JSON(http.StatusNotFound, gin.H{"message": i18n.T(lang, "course.not_found")})
 			return
 		}
-
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"message": err.Error(),
-		})
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
 	}
 
 	var req request.UpdateCourseRequest
-
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"message": err.Error(),
-		})
+		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}
 
@@ -145,41 +134,36 @@ func (cc CourseController) Update(c *gin.Context) {
 	}
 
 	if err := repo.Update(&course); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"message": err.Error(),
-		})
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
 	}
 
 	repositories.InvalidateCachePrefixes("course")
 
-	c.JSON(http.StatusOK, course)
+	res, err := response.NewCourseResponse(course)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
 }
 
 func (cc CourseController) Delete(c *gin.Context) {
 	lang := helpers.GetLang(c)
 
-	id, err := helpers.ParseUintParam(c, "id")
-
+	id, err := helpers.ParseEncryptedIDParam(c, "id", idcipher.ScopeCourse)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"message": i18n.T(lang, "errors.invalid_id"),
-		})
+		c.JSON(http.StatusBadRequest, gin.H{"message": i18n.T(lang, "errors.invalid_id")})
 		return
 	}
 
 	repo := repositories.CourseRepository{}
-
-	if err := repo.Delete(uint(id)); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"message": err.Error(),
-		})
+	if err := repo.Delete(id); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
 	}
 
 	repositories.InvalidateCachePrefixes("course")
-
-	c.JSON(http.StatusOK, gin.H{
-		"message": i18n.T(lang, "course.deleted"),
-	})
+	c.JSON(http.StatusOK, gin.H{"message": i18n.T(lang, "course.deleted")})
 }

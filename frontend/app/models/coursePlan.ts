@@ -6,7 +6,7 @@ import type { Student } from "./student";
 
 export interface CoursePlan extends BaseId, BaseTimestamp {
     ulid: string;
-    studentId: number;
+    studentId: string;
     status: CoursePlanStatusEnum;
     student?: Student;
     items: CoursePlanItem[];

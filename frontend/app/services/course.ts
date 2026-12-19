@@ -10,7 +10,7 @@ export const CourseService = {
         return z.array(CourseDtoSchema).parse(response).map(CourseMapper.toModel);
     },
 
-    async getCourse(id: number): Promise<Course> {
+    async getCourse(id: string): Promise<Course> {
         const { $api } = useNuxtApp();
         const response = await $api<CourseDto>(`/courses/${id}`);
         return CourseMapper.toModel(CourseDtoSchema.parse(response));
@@ -24,7 +24,7 @@ export const CourseService = {
         });
     },
 
-    async updateCourse(id: number, course: { code?: string; name?: string; credits?: number }) {
+    async updateCourse(id: string, course: { code?: string; name?: string; credits?: number }): Promise<unknown> {
         const { $api } = useNuxtApp();
         return await $api(`/admin/courses/${id}`, {
             method: "PUT",
@@ -32,7 +32,7 @@ export const CourseService = {
         });
     },
 
-    async deleteCourse(id: number) {
+    async deleteCourse(id: string) {
         const { $api } = useNuxtApp();
         return await $api(`/admin/courses/${id}`, {
             method: "DELETE",

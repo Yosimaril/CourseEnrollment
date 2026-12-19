@@ -7,7 +7,7 @@ import { CoursePlanItemDtoSchema, type CoursePlanItemDto } from "./coursePlanIte
 
 const CoursePlanBaseDtoSchema = BaseIdDto.merge(BaseTimestampDto).extend({
     ulid: z.string(),
-    student_id: z.number(),
+    student_id: z.string(),
     status: z.enum(CoursePlanStatusEnum),
     course_plan_items: z.array(CoursePlanItemDtoSchema).default([]),
 });

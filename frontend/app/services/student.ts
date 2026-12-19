@@ -10,7 +10,7 @@ export const StudentService = {
         return z.array(StudentDtoSchema).parse(response).map(StudentMapper.toModel);
     },
 
-    async getStudent(id: number): Promise<Student> {
+    async getStudent(id: string): Promise<Student> {
         const { $api } = useNuxtApp();
         const response = await $api<StudentDto>(`/admin/students/${id}`);
         return StudentMapper.toModel(StudentDtoSchema.parse(response));
@@ -25,7 +25,7 @@ export const StudentService = {
         return StudentMapper.toModel(StudentDtoSchema.parse(response));
     },
 
-    async updateStudent(id: number, student: StudentUpdate): Promise<Student> {
+    async updateStudent(id: string, student: StudentUpdate): Promise<Student> {
         const { $api } = useNuxtApp();
         const response = await $api<StudentDto>(`/admin/students/${id}`, {
             method: "PUT",
@@ -34,7 +34,7 @@ export const StudentService = {
         return StudentMapper.toModel(StudentDtoSchema.parse(response));
     },
 
-    async deleteStudent(id: number): Promise<void> {
+    async deleteStudent(id: string): Promise<void> {
         const { $api } = useNuxtApp();
         await $api(`/admin/students/${id}`, {
             method: "DELETE",

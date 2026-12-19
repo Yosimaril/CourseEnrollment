@@ -69,11 +69,11 @@
           <button
             type="button"
             class="mt-5 inline-flex min-h-11 items-center justify-center rounded-md bg-blue-900 px-4 py-2 font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-400 disabled:opacity-75"
-            :disabled="pendingCourseIds.includes(course.id) || addedCourseIds.includes(course.id)"
-            @click="addCourse(course.id)"
+            :disabled="pendingCourseIds.includes(course.id) || addedCourseCodes.includes(course.code)"
+            @click="addCourse(course)"
           >
             {{
-              addedCourseIds.includes(course.id)
+              addedCourseCodes.includes(course.code)
                 ? "Added to cart"
                 : pendingCourseIds.includes(course.id)
                   ? "Adding..."
@@ -103,8 +103,8 @@ definePageMeta({
 const courses = ref<Course[]>([])
 const isLoading = ref(true)
 const errorMessage = ref("")
-const pendingCourseIds = ref<number[]>([])
-const addedCourseIds = ref<number[]>([])
+const pendingCourseIds = ref<string[]>([])
+const addedCourseCodes = ref<string[]>([])
 
 const {
   searchInput,
@@ -129,7 +129,9 @@ onMounted(async () => {
     ])
     courses.value = Array.isArray(coursesResponse) ? coursesResponse : []
     if (currentPlan?.items) {
-      addedCourseIds.value = currentPlan.items.map((item) => item.courseId)
+      addedCourseCodes.value = currentPlan.items
+        .map((item) => item.course?.code)
+        .filter((code): code is string => Boolean(code))
     }
   } catch (error) {
     errorMessage.value = extractErrorMessage(error, "Unable to load courses right now.")
@@ -138,20 +140,20 @@ onMounted(async () => {
   }
 })
 
-async function addCourse(courseId: number) {
-  if (pendingCourseIds.value.includes(courseId) || addedCourseIds.value.includes(courseId)) {
+async function addCourse(course: Course) {
+  if (pendingCourseIds.value.includes(course.id) || addedCourseCodes.value.includes(course.code)) {
     return
   }
 
-  pendingCourseIds.value = [...pendingCourseIds.value, courseId]
+  pendingCourseIds.value = [...pendingCourseIds.value, course.id]
 
   try {
-    await CoursePlanItemService.addToPickedCourses(courseId)
-    addedCourseIds.value = [...addedCourseIds.value, courseId]
+    await CoursePlanItemService.addToPickedCourses(course.id)
+    addedCourseCodes.value = [...addedCourseCodes.value, course.code]
   } catch (error) {
     errorMessage.value = extractErrorMessage(error, "Unable to add this course right now.")
   } finally {
-    pendingCourseIds.value = pendingCourseIds.value.filter((id) => id !== courseId)
+    pendingCourseIds.value = pendingCourseIds.value.filter((id) => id !== course.id)
   }
 }
 </script>

@@ -1,7 +1,7 @@
 import type { UserRoleEnum } from "~/constants/userRoleEnum";
 
 export interface AuthUser {
-    id: number;
+    id: string;
     ulid?: string;
     username: string;
     email: string;

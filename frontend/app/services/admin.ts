@@ -10,7 +10,7 @@ export const AdminService = {
         return z.array(AdminDtoSchema).parse(response).map(AdminMapper.toModel);
     },
 
-    async getAdmin(id: number): Promise<Admin> {
+    async getAdmin(id: string): Promise<Admin> {
         const { $api } = useNuxtApp();
         const response = await $api<AdminDto>(`/admin/admins/${id}`);
         return AdminMapper.toModel(AdminDtoSchema.parse(response));
@@ -25,7 +25,7 @@ export const AdminService = {
         return AdminMapper.toModel(AdminDtoSchema.parse(response));
     },
 
-    async updateAdmin(id: number, admin: { username?: string; email?: string; password?: string }): Promise<Admin> {
+    async updateAdmin(id: string, admin: { username?: string; email?: string; password?: string }): Promise<Admin> {
         const { $api } = useNuxtApp();
         const response = await $api<AdminDto>(`/admin/admins/${id}`, {
             method: "PUT",
@@ -34,7 +34,7 @@ export const AdminService = {
         return AdminMapper.toModel(AdminDtoSchema.parse(response));
     },
 
-    async deleteAdmin(id: number): Promise<void> {
+    async deleteAdmin(id: string): Promise<void> {
         const { $api } = useNuxtApp();
         await $api(`/admin/admins/${id}`, {
             method: "DELETE",

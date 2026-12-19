@@ -25,7 +25,7 @@ export const CoursePlanService = {
         return CoursePlanMapper.toModel(CoursePlanDtoSchema.parse(response));
     },
 
-    async cancelMyCoursePlan(id: number) {
+    async cancelMyCoursePlan(id: string) {
         const { $api } = useNuxtApp();
         return await $api(`/student/course-plans/${id}`, {
             method: "DELETE",
@@ -39,10 +39,10 @@ export const CoursePlanService = {
     },
 
     async reviewCoursePlan(
-        id: number,
+        id: string,
         payload: {
             item_status: CoursePlanItemStatusEnum;
-            course_ids?: number[];
+            course_ids?: string[];
         },
     ): Promise<CoursePlan> {
         const { $api } = useNuxtApp();

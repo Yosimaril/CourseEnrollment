@@ -98,7 +98,7 @@ const isLoading = ref(true)
 const isSubmitting = ref(false)
 const successMessage = ref("")
 const errorMessage = ref("")
-const pendingDeleteIds = ref<number[]>([])
+const pendingDeleteIds = ref<string[]>([])
 
 const totalCredits = computed(() => {
     return courseItems.value.reduce((sum, item) => sum + (item.course?.credits ?? 0), 0)
@@ -119,7 +119,7 @@ onMounted(async () => {
     }
 })
 
-async function removeItem(courseId: number) {
+async function removeItem(courseId: string) {
     if (pendingDeleteIds.value.includes(courseId)) {
         return
     }

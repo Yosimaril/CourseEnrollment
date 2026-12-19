@@ -22,7 +22,7 @@
                 <article v-for="plan in plans" :key="plan.id" class="rounded-md border border-slate-200 bg-slate-50 p-5">
                     <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                         <div>
-                            <p class="text-sm font-semibold uppercase tracking-[0.08em] text-slate-500">Plan #{{ plan.id }}</p>
+                            <p class="text-sm font-semibold uppercase tracking-[0.08em] text-slate-500">Plan {{ plan.ulid }}</p>
                             <h2 class="mt-2 text-2xl font-bold text-slate-900">
                                 {{ CoursePlanStatusMapper[plan.status] }}
                             </h2>
@@ -83,7 +83,7 @@ definePageMeta({
 const plans = ref<CoursePlan[]>([]);
 const isLoading = ref(true);
 const errorMessage = ref("");
-const pendingCancelIds = ref<number[]>([]);
+const pendingCancelIds = ref<string[]>([]);
 
 onMounted(async () => {
     try {
@@ -100,7 +100,7 @@ function canCancel(status: CoursePlanStatusEnum) {
     return status !== CoursePlanStatusEnum.APPROVED;
 }
 
-async function cancelPlan(id: number) {
+async function cancelPlan(id: string) {
     if (pendingCancelIds.value.includes(id)) {
         return;
     }

@@ -5,10 +5,12 @@ import (
 	"net/http"
 
 	"yosimaril/CourseEnrollment/dto/request"
+	"yosimaril/CourseEnrollment/dto/response"
 	"yosimaril/CourseEnrollment/i18n"
 	"yosimaril/CourseEnrollment/models"
 	"yosimaril/CourseEnrollment/repositories"
 	"yosimaril/CourseEnrollment/utils/helpers"
+	"yosimaril/CourseEnrollment/utils/idcipher"
 
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
@@ -27,13 +29,19 @@ func (ac AdminController) GetAll(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, admins)
+	res, err := response.NewAdminListResponse(admins)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
 }
 
 func (ac AdminController) GetByID(c *gin.Context) {
 	lang := helpers.GetLang(c)
 
-	id, err := helpers.ParseUintParam(c, "id")
+	id, err := helpers.ParseEncryptedIDParam(c, "id", idcipher.ScopeAdmin)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"message": i18n.T(lang, "errors.invalid_id")})
 		return
@@ -50,7 +58,13 @@ func (ac AdminController) GetByID(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, admin)
+	res, err := response.NewAdminResponse(admin)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
 }
 
 func (ac AdminController) Create(c *gin.Context) {
@@ -81,13 +95,20 @@ func (ac AdminController) Create(c *gin.Context) {
 	}
 
 	repositories.InvalidateCachePrefixes("admin")
-	c.JSON(http.StatusCreated, admin)
+
+	res, err := response.NewAdminResponse(admin)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusCreated, res)
 }
 
 func (ac AdminController) Update(c *gin.Context) {
 	lang := helpers.GetLang(c)
 
-	id, err := helpers.ParseUintParam(c, "id")
+	id, err := helpers.ParseEncryptedIDParam(c, "id", idcipher.ScopeAdmin)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"message": i18n.T(lang, "errors.invalid_id")})
 		return
@@ -131,13 +152,20 @@ func (ac AdminController) Update(c *gin.Context) {
 	}
 
 	repositories.InvalidateCachePrefixes("admin")
-	c.JSON(http.StatusOK, admin)
+
+	res, err := response.NewAdminResponse(admin)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
 }
 
 func (ac AdminController) Delete(c *gin.Context) {
 	lang := helpers.GetLang(c)
 
-	id, err := helpers.ParseUintParam(c, "id")
+	id, err := helpers.ParseEncryptedIDParam(c, "id", idcipher.ScopeAdmin)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"message": i18n.T(lang, "errors.invalid_id")})
 		return

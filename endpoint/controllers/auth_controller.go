@@ -15,6 +15,7 @@ import (
 	"yosimaril/CourseEnrollment/models"
 	"yosimaril/CourseEnrollment/repositories"
 	"yosimaril/CourseEnrollment/utils/helpers"
+	"yosimaril/CourseEnrollment/utils/idcipher"
 	"yosimaril/CourseEnrollment/utils/token"
 )
 
@@ -120,20 +121,23 @@ func (ac AuthController) Register(c *gin.Context) {
 			return
 		}
 
+		encID, err := idcipher.EncryptID(idcipher.ScopeAdmin, admin.ID)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+			return
+		}
+
 		ulid := admin.Ulid
 		c.JSON(http.StatusCreated, response.AuthResponse{
 			Message: i18n.T(lang, "auth.registration_successful"),
 			Token:   tokenString,
 			User: &response.AuthUserResponse{
-				BaseId:   dto.BaseId{ID: admin.ID},
+				BaseId:   dto.BaseId{ID: encID},
 				Ulid:     &ulid,
 				Username: admin.Username,
 				Email:    admin.Email,
 				Role:     constants.RoleAdmin,
-				BaseTimestamp: dto.BaseTimestamp{
-					CreatedAt: admin.CreatedAt,
-					UpdatedAt: admin.UpdatedAt,
-				},
+				BaseTimestamp: dto.TimestampFromModel(admin.CreatedAt, admin.UpdatedAt, admin.DeletedAt),
 			},
 		})
 		return
@@ -176,20 +180,23 @@ func (ac AuthController) Register(c *gin.Context) {
 		return
 	}
 
+	encID, err := idcipher.EncryptID(idcipher.ScopeStudent, student.ID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+
 	c.JSON(http.StatusCreated, response.AuthResponse{
 		Message: i18n.T(lang, "auth.registration_successful"),
 		Token:   tokenString,
 		User: &response.AuthUserResponse{
-			BaseId:     dto.BaseId{ID: student.ID},
-			Username:   student.Username,
-			Email:      student.Email,
-			Role:       constants.RoleStudent,
-			Nrp:        &student.Nrp,
-			MaxCredits: &student.MaxCredits,
-			BaseTimestamp: dto.BaseTimestamp{
-				CreatedAt: student.CreatedAt,
-				UpdatedAt: student.UpdatedAt,
-			},
+			BaseId:        dto.BaseId{ID: encID},
+			Username:      student.Username,
+			Email:         student.Email,
+			Role:          constants.RoleStudent,
+			Nrp:           &student.Nrp,
+			MaxCredits:    &student.MaxCredits,
+			BaseTimestamp: dto.TimestampFromModel(student.CreatedAt, student.UpdatedAt, student.DeletedAt),
 		},
 	})
 }

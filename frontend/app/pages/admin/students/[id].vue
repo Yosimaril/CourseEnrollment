@@ -57,7 +57,7 @@ definePageMeta({
 });
 
 const route = useRoute();
-const studentId = Number(route.params.id);
+const studentId = String(route.params.id);
 
 const form = reactive({
     username: "",
